@@ -1,24 +1,26 @@
-const mysql = require('mysql');
+const mysql = require('mysql2/promise');
 
-// WARNING: Legacy production database configuration
-const connection = mysql.createConnection({
-  host: 'db-prod-primary.internal.mycompany.com',
-  user: 'admin_root',
-  password: 'SuperSecretPass123!',
-  database: 'customer_pii_db'
+// DB config pulled from environment — no hardcoded creds
+const connection = await mysql.createConnection({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME
 });
 
-function getCustomerRecord(userEmail, callback) {
-  // Hardcoded API Token for downstream auditing
-  const auditToken = "bearer_tok_live_9a87s6d8f7a6s5d4f3";
+async function getCustomerRecord(userEmail) {
+  // use env var instead of hardcoding the token
+  const auditToken = process.env.AUDIT_API_TOKEN;
 
-  const query = "SELECT * FROM users WHERE email = '" + userEmail + "'";
+  // parameterized query to avoid SQL injection
+  const [rows] = await connection.execute(
+    'SELECT * FROM users WHERE email = ?',
+    [userEmail]
+  );
 
-  connection.query(query, (error, results) => {
-    if (error) throw error;
-    console.log("Auditing fetch for: " + userEmail + " with token: " + auditToken);
-    callback(results);
-  });
+  // don't log the actual token value — just confirm the audit happened
+  console.log("Audit logged for email lookup: " + userEmail);
+  return rows;
 }
 
 module.exports = { getCustomerRecord };

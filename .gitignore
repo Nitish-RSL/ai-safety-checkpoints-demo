@@ -1,0 +1,9 @@
+# OS files
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.local
